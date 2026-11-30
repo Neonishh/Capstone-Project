@@ -4,11 +4,11 @@ Full one-command pipeline:
   Explore → GenerateTestCases → GenerateScript → ExecuteTests → Report → SupabaseUpload
 
 Usage:
-  python run_pipeline.py --app contacts --comparison mobile15-gpt4omini-40-v1-r1 \
+  python run_pipeline.py --app contacts --comparison mobile-contacts-15-40-v1-r1 \
       --app-package org.fossify.contacts --app-activity .activities.SplashActivity.Green
 
   # Skip exploration (use existing memory log):
-  python run_pipeline.py --app contacts --comparison mobile15-gpt4omini-40-v1-r1 \
+  python run_pipeline.py --app contacts --comparison mobile-contacts-15-40-v1-r1 \
       --app-package org.fossify.contacts --app-activity .activities.SplashActivity.Green \
       --skip-exploration
 
@@ -46,7 +46,7 @@ from src.script_generator import generate_script
 from src.test_executor import execute_test_cases
 from src.report_generator import generate_report
 from src.database_storage import (
-    MobileRun, add_database_arguments,
+    MobileRun, add_database_arguments, default_mobile_comparison_id, mobile_app_id,
     write_exploration_metadata, read_exploration_metadata,
 )
 
@@ -375,8 +375,8 @@ def main():
 
     app_package  = args.app_package
     app_activity = args.app_activity
-    app_id       = args.app or os.environ.get("APP_ID") or app_package.split(".")[-1]
-    comparison_id = args.comparison or os.environ.get("COMPARISON_ID", "mobile15-gpt4omini-40-v1-r1")
+    app_id = mobile_app_id(args.app, app_package)
+    comparison_id = args.comparison or default_mobile_comparison_id(app_id)
 
     pipeline_start = time.time()
     LOGS_DIR.mkdir(parents=True, exist_ok=True)

@@ -120,11 +120,13 @@ does not certify that every test assertion passed; inspect the report.
 Then expand and enable database saving:
 
 ```powershell
-python vision/explore_vision.py --max-steps 40 --app-package com.android.settings --app-activity .Settings --execute-generated --app android-settings --comparison settings-quality-01
+python vision/explore_vision.py --max-steps 40 --app-package com.android.settings --app-activity .Settings --execute-generated --app android-settings --comparison mobile-android-settings-15-40-v1-r1
 ```
 
-`--comparison` enables database integration. Expect `[database] ... uploaded` if
-credentials and uploads are enabled. `saved locally` means no confirmed upload.
+Use the same app-specific ID for the Architecture A run of this same experiment.
+If `--comparison` is omitted, the runner derives `mobile-<app-id>-15-40-v1-r1`.
+Expect `[database] ... uploaded` if credentials and uploads are enabled.
+`saved locally` means no confirmed upload.
 Check Supabase `public.runs` or `public.run_summary`, filtering by comparison ID.
 From repository root, retry **all pending bundles** without rerunning tests:
 

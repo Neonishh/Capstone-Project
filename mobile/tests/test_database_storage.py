@@ -6,7 +6,10 @@ from pathlib import Path
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from src.database_storage import MobileRun, normalize_results, write_exploration_metadata, read_exploration_metadata
+from src.database_storage import (
+    MobileRun, default_mobile_comparison_id, mobile_app_id, normalize_results,
+    write_exploration_metadata, read_exploration_metadata,
+)
 from database.save_run import save_run_to_db
 
 
@@ -61,6 +64,17 @@ class MobileStorageTests(unittest.TestCase):
         self.assertEqual(a.run["comparison_id"], b.run["comparison_id"])
         self.assertNotEqual(a.run["run_id"], b.run["run_id"])
         self.assertEqual(a.run["test_cases"][0]["id"], "TC001")
+
+    def test_mobile_default_comparison_id_is_app_specific_and_shared(self):
+        etar = default_mobile_comparison_id("etar")
+        vlc = default_mobile_comparison_id("vlc")
+        self.assertEqual(etar, "mobile-etar-15-40-v1-r1")
+        self.assertNotEqual(etar, vlc)
+        self.assertEqual(default_mobile_comparison_id("ETar"), etar)
+        self.assertEqual(mobile_app_id(None, "com.android.Settings"), "settings")
+        self.assertEqual(mobile_app_id("ETar", "ws.xsoh.etar"), "etar")
+        with self.assertRaisesRegex(ValueError, "non-empty app ID"):
+            default_mobile_comparison_id("...")
 
     def test_exploration_metadata_survives_completed_execution(self):
         metadata = dict(model='recorded-model', exploration_complete=False, exploration_stop_reason='rate_limit')

@@ -3,6 +3,7 @@
 import sys
 import hashlib
 import json
+import re
 from datetime import datetime, timezone
 from pathlib import Path
 from uuid import uuid4
@@ -12,8 +13,24 @@ from database.save_run import save_run_to_db, validate
 
 
 def add_database_arguments(parser):
-    parser.add_argument("--app", help="Database app ID; defaults to the Android package")
-    parser.add_argument("--comparison", help="Experiment ID shared by A and B; enables database saving")
+    parser.add_argument("--app", help="Database app ID; defaults to the package's final component")
+    parser.add_argument("--comparison", help="Override the app-specific comparison ID; enables database saving")
+
+
+def default_mobile_comparison_id(app_id):
+    """Return the shared ID for the 15-app, 40-step, v1, repetition-1 campaign."""
+    app_slug = re.sub(r"[^a-z0-9]+", "-", str(app_id).casefold()).strip("-")
+    if not app_slug:
+        raise ValueError("A non-empty app ID is required to build a comparison ID")
+    return f"mobile-{app_slug}-15-40-v1-r1"
+
+
+def mobile_app_id(app_id, app_package):
+    """Use one stable app identifier across the structure and vision pipelines."""
+    normalized_id = str(app_id or app_package.rsplit(".", 1)[-1]).strip().casefold()
+    if not normalized_id:
+        raise ValueError("A non-empty app ID is required")
+    return normalized_id
 
 
 def write_exploration_metadata(directory, memory, metadata):

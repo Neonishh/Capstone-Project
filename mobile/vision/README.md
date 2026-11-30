@@ -289,7 +289,8 @@ from a different starting screen should be regenerated.
 
 See `test_execution/vision_execution_report.json` for actual outcomes. JSON screen
 captures, screenshots and debug tap overlays stay inside the timestamped run folder.
-Add `--app android-settings --comparison settings-01` for shared database saving.
+Add `--app android-settings --comparison mobile-android-settings-15-40-v1-r1`
+for shared database saving. Use the same ID for the matching Architecture A run.
 
 
 ## Coverage and scenario quality
@@ -297,7 +298,7 @@ Add `--app android-settings --comparison settings-01` for shared database saving
 Exploration defaults to 30 steps. Override the budget from `mobile/`:
 
 ```powershell
-python vision/explore_vision.py --max-steps 40 --app-package com.android.settings --app-activity .Settings --execute-generated --app android-settings --comparison settings-quality-01
+python vision/explore_vision.py --max-steps 40 --app-package com.android.settings --app-activity .Settings --execute-generated --app android-settings --comparison mobile-android-settings-15-40-v1-r1
 ```
 
 `coverage.json` records distinct screen/action counts and screen visits. Actions are

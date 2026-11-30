@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import os
 import sys
 import time
 from datetime import datetime, timezone
@@ -21,7 +22,10 @@ from vision.target_matcher import resolve_target  # noqa: E402
 from vision.vision_merger import merge  # noqa: E402
 from vision.yolo_detector import detect_ui_components  # noqa: E402
 from vision.accessibility_extractor import extract_accessibility  # noqa: E402
-from src.database_storage import MobileRun, add_database_arguments, read_exploration_metadata  # noqa: E402
+from src.database_storage import (  # noqa: E402
+    MobileRun, add_database_arguments, default_mobile_comparison_id, mobile_app_id,
+    read_exploration_metadata,
+)
 from vision.app_state import launch_start
 from vision.quality import wait_for_screen
 
@@ -245,6 +249,8 @@ def main():
     parser.add_argument("--app-package", default=runner.DEFAULT_APP_PACKAGE)
     parser.add_argument("--app-activity", default=runner.DEFAULT_APP_ACTIVITY)
     args = parser.parse_args()
+    app_id = mobile_app_id(args.app, args.app_package)
+    comparison_id = args.comparison or default_mobile_comparison_id(app_id)
 
     with open(args.test_cases, encoding="utf-8") as file:
         tests = json.load(file)
@@ -256,12 +262,12 @@ def main():
     run_dir = cases_path.parent / "test_execution"
     run_dir.mkdir(parents=True, exist_ok=True)
     session = None
-    if args.comparison:
+    if args.comparison or os.environ.get("DB_UPLOAD_ENABLED") == "true":
         memory_path = cases_path.parent / "vision_memory_log.json"
         if not memory_path.is_file():
             raise ValueError("Database saving requires vision_memory_log.json beside the case file")
         memory = json.loads(memory_path.read_text(encoding="utf-8"))
-        session = MobileRun("B", args.app or args.app_package, args.comparison, memory, tests,
+        session = MobileRun("B", app_id, comparison_id, memory, tests,
                             metadata=read_exploration_metadata(cases_path.parent, memory))
         session.save([])
     driver = runner.build_driver(args.app_package, args.app_activity)

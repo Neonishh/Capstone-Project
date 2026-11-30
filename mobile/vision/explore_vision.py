@@ -44,7 +44,10 @@ from vision.accessibility_extractor import extract_accessibility
 from vision.coordinate_mapper import map_bbox_center, annotate_tap
 from vision.action_verification import verify_action
 from vision.test_case_generator import generate_test_cases, write_run_summary
-from src.database_storage import MobileRun, add_database_arguments, write_exploration_metadata
+from src.database_storage import (
+    MobileRun, add_database_arguments, default_mobile_comparison_id, mobile_app_id,
+    write_exploration_metadata,
+)
 from vision.app_state import launch_start
 from vision.quality import Coverage, screen_key, requirement_cases, wait_for_screen, exploration_target, input_target
 from vision.behavior_planner import BehaviorPlanner
@@ -302,6 +305,8 @@ def main():
                         help="Stop after the available functional profile; do not make model requests")
     add_database_arguments(parser)
     args = parser.parse_args()
+    app_id = mobile_app_id(args.app, args.app_package)
+    comparison_id = args.comparison or default_mobile_comparison_id(app_id)
     if args.max_steps < 1:
         parser.error("--max-steps must be positive")
     specified_cases = requirement_cases(args.requirements) if args.requirements else []
@@ -335,6 +340,8 @@ def main():
     print("=" * 55)
     print(" Architecture B — Vision Pipeline (PES University 101)")
     print(f"  App      : {args.app_package}/{args.app_activity}")
+    print(f"  App ID   : {app_id}")
+    print(f"  Compare  : {comparison_id}")
     print(f"  Steps    : {args.max_steps}")
     print(f"  Provider : {os.environ.get('LLM_PROVIDER', 'ollama')}")
     print("=" * 55)
@@ -655,8 +662,8 @@ def main():
                 "exploration_complete": exploration_complete,
             })
             session = None
-            if args.comparison:
-                session = MobileRun("B", args.app or args.app_package, args.comparison,
+            if args.comparison or os.environ.get("DB_UPLOAD_ENABLED") == "true":
+                session = MobileRun("B", app_id, comparison_id,
                                     exploration_history, cases, metadata=metadata)
                 session.run.setdefault("run_details", {})["exploration"] = {
                     "policy": exploration_policy, "behavior_profile": args.behavior_profile,
