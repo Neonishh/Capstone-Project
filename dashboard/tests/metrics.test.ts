@@ -10,7 +10,7 @@ describe('evidence metrics', () => {
   });
   it('distinguishes no execution from zero passes', () => { expect(rateLabel(0, 0)).toBe('—'); expect(rateLabel(0, 2)).toBe('0.0%'); });
   it('keeps empty architectures visible and missing metadata null', () => {
-    const cards = architectureTotals([summary()]); expect(cards).toHaveLength(4); expect(cards.find(a => a.name === 'Web B')).toMatchObject({ runs: 0, latest: null });
+    const cards = architectureTotals([summary()]); expect(cards).toHaveLength(5); expect(cards.find(a => a.name === 'Web C')).toMatchObject({ runs: 0, latest: null }); expect(cards.find(a => a.name === 'Web B')).toMatchObject({ runs: 0, latest: null });
     expect(summaryFromRun(run({ run_details: {} }))).toMatchObject({ model: null, exploration_complete: null, exploration_stop_reason: null });
   });
   it('excludes skipped from execution and includes timeout and flaky outcomes', () => {
@@ -25,6 +25,10 @@ describe('evidence metrics', () => {
   it('adapts mobile and web case IDs without inventing assertions', () => {
     const c = adaptCases(run({ test_cases: [{ test_case_id: 'W01', title: 'A web case', expectedResult: 'Destination opens', steps: ['Click'] }], execution_results: [{ test_case: 'W01', status: 'passed' }] }))[0];
     expect(c).toMatchObject({ id: 'W01', objective: 'A web case', expected: 'Destination opens', result: { status: 'passed' } }); expect(c.assertions).toBeUndefined();
+  });
+  it('uses a vision-run oracle as the expected check without treating it as a validated assertion', () => {
+    const c = adaptCases(run({ test_cases: [{ id: 'B01', objective: 'A vision case', oracle: 'Cart total is visible' }], execution_results: [] }))[0];
+    expect(c).toMatchObject({ id: 'B01', expected: 'Cart total is visible', assertions: undefined });
   });
   it('labels only recorded case durations and preserves zero', () => { expect(recordedTime(run({ execution_results: [{ duration_ms: 0 }, {}, { duration_ms: -3 }, { duration_ms: 150 }] }))).toEqual({ ms: 150, recorded: 2, total: 4 }); });
   it('never treats missing comparison conditions as equivalent', () => {
